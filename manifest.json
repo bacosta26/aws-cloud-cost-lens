@@ -1,0 +1,35 @@
+{
+  "manifest_version": 3,
+  "name": "AWS CloudCost Lens",
+  "description": "See AWS costs in real-time. Hover over resources in AWS Console to see instant cost breakdowns, trends, and budget alerts.",
+  "version": "0.1.0",
+  "icons": {
+    "16": "src/assets/icon-16.png",
+    "48": "src/assets/icon-48.png",
+    "128": "src/assets/icon-128.png"
+  },
+  "action": {
+    "default_popup": "src/popup/index.html",
+    "default_icon": {
+      "16": "src/assets/icon-16.png",
+      "48": "src/assets/icon-48.png",
+      "128": "src/assets/icon-128.png"
+    }
+  },
+  "background": {
+    "service_worker": "src/background/background.ts",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://console.aws.amazon.com/ec2/*", "https://*.console.aws.amazon.com/ec2/*"],
+      "js": ["src/content/content.tsx"]
+    }
+  ],
+  "permissions": ["storage", "alarms", "notifications"],
+  "host_permissions": [
+    "https://console.aws.amazon.com/*",
+    "https://*.console.aws.amazon.com/*",
+    "https://ce.us-east-1.amazonaws.com/*"
+  ]
+}
