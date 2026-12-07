@@ -1,8 +1,5 @@
-<img src="https://r2cdn.perplexity.ai/pplx-full-logo-primary-dark%402x.png" style="height:64px;margin-right:32px"/>
-
-# Yes drill deeper for idea 3 with full PRD, tech stack, and go-to-market plan. I also want clear specs for developing an MVP that I can start feeding to Claude code for building this
-
-Now I'll create a comprehensive PRD with tech stack, GTM plan, and Claude-ready MVP specs for **Idea \#3: AWS Cost Visibility Browser Extension**.
+> Product plan written with an AI research assistant before development started.
+> It describes the *intended* product. The README describes what is actually built.
 
 # AWS CloudCost Lens - Product Requirements Document
 
@@ -898,138 +895,13 @@ Leave us a review! Your feedback helps us improve and reach more DevOps teams fi
 
 ***
 
-## Claude Code Prompts (Copy-Paste Ready)
+## Claude Code Prompts
 
-### Prompt 1: Initialize Project
-
-```
-Create a Chrome extension project using Vite + React + TypeScript with the CRXJS plugin. The project should:
-
-1. Use Manifest V3
-2. Include a service worker (background.ts)
-3. Include a content script (content.tsx) that injects into https://console.aws.amazon.com/ec2/*
-4. Include a popup (Popup.tsx)
-5. Use Tailwind CSS for styling
-6. Set up these permissions in manifest.json:
-   - storage
-   - alarms
-   - host_permissions for console.aws.amazon.com and ce.us-east-1.amazonaws.com
-
-Generate the complete file structure with placeholder content for each file.
-```
-
+The build prompts from this plan live in [`/prompts`](../prompts/README.md).
 
 ***
 
-### Prompt 2: AWS Account Connection UI
-
-```
-Build the AWS account connection flow for the extension popup:
-
-1. Create AccountConnection.tsx component with two tabs:
-   - Tab 1: "IAM Role" - display instructions + input for Role ARN
-   - Tab 2: "Access Keys" - inputs for Access Key ID + Secret Access Key
-
-2. When user submits:
-   - Encrypt credentials using SubtleCrypto (AES-GCM)
-   - Save to chrome.storage.local as { accountId, credentials (encrypted), region, timestamp }
-   - Show success toast
-
-3. Create storage.ts helper with functions:
-   - saveCredentials(creds)
-   - getCredentials() - returns decrypted creds
-   - clearCredentials()
-
-Use shadcn/ui for tabs and form components. Style with Tailwind CSS.
-```
-
-
-***
-
-### Prompt 3: AWS Cost Explorer API Integration
-
-```
-Implement AWS Cost Explorer API integration in background.ts:
-
-1. Install @aws-sdk/client-cost-explorer
-2. Create costExplorerClient.ts with:
-   - initClient(credentials) - initializes CostExplorerClient
-   - getCostForDateRange(startDate, endDate) - calls GetCostAndUsageCommand, groups by SERVICE
-   - getCurrentMonthSpend() - fetches month-to-date cost, calculates daily average and projected end-of-month
-
-3. Implement caching in storage.ts using IndexedDB (via Dexie.js):
-   - Cache key: `${accountId}:${startDate}:${endDate}`
-   - TTL: 4 hours
-   - Check cache before API call, return cached data if fresh
-
-4. Add error handling for:
-   - Invalid credentials (show user-friendly error)
-   - API rate limits (exponential backoff)
-   - Network errors (retry 3 times)
-
-Return cost data as: { totalCost: number, services: Array<{name: string, cost: number}>, dailyAverage: number, projected: number }
-```
-
-
-***
-
-### Prompt 4: Tooltip Injection on Hover
-
-```
-Implement hover tooltip for EC2 instances in content.tsx:
-
-1. Query AWS Console DOM for EC2 instance table rows (selector: `table[data-testid="instances-table"] tbody tr`)
-2. Add mouseenter listener (debounced 500ms)
-3. On hover:
-   - Extract instance ID from row (parse <td> text)
-   - Send message to service worker: chrome.runtime.sendMessage({ action: "getCostForInstance", instanceId })
-   - Service worker responds with cost data
-4. Render TooltipOverlay.tsx component:
-   - Use Shadow DOM (attachShadow) to prevent CSS conflicts
-   - Position tooltip next to mouse cursor (absolute positioning)
-   - Show: month-to-date cost, daily average, trend (↑/↓ %), projected cost
-   - Style with Tailwind inside Shadow DOM (inject styles into shadow root)
-5. Hide tooltip on mouseleave after 200ms
-
-Handle edge cases:
-- If cost data unavailable, show "No cost data available"
-- If API call fails, show error icon with retry button
-```
-
-
-***
-
-### Prompt 5: Budget Alerts
-
-```
-Implement budget alerts in background.ts:
-
-1. Create chrome alarm: chrome.alarms.create("checkBudget", { periodInMinutes: 240 })
-2. On alarm trigger:
-   - Fetch current month spend via getCurrentMonthSpend()
-   - Get user's budget threshold from chrome.storage.local
-   - If spend > 80% threshold:
-     - Show browser notification: chrome.notifications.create()
-     - Notification text: "You've used 85% of your $500 budget ($425 spent)"
-   - If spend > 100%:
-     - Update extension badge: chrome.action.setBadgeText({ text: "!" })
-     - Set badge color to red: chrome.action.setBadgeBackgroundColor({ color: "#EF4444" })
-
-3. In Popup.tsx, add "Set Budget" section:
-   - Number input (validates > 0)
-   - Save button → stores to chrome.storage.local
-   - Show current budget + % used with progress bar
-
-Test alarm manually with chrome.alarms.get() and trigger immediately.
-```
-
-
-***
-
-Want me to generate more detailed specs for any specific component, or help you set up the initial project structure?
-<span style="display:none">[^20][^21][^22][^23][^24][^25][^26][^27][^28][^29][^30][^31][^32][^33][^34][^35]</span>
-
-<div align="center">⁂</div>
+## References
 
 [^1]: https://cloudchipr.com/blog/best-cloud-cost-optimization-tools
 
