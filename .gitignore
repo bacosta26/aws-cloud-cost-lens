@@ -1,5 +1,21 @@
+# Dependencies & build output
 node_modules/
 dist/
 .vite/
+coverage/
+
+# Logs
 *.log
+
+# Secrets & local env — never commit credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.local
+
+# OS / editor
 .DS_Store
+.idea/
+.vscode/
