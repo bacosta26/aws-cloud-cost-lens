@@ -99,9 +99,7 @@ export async function getCurrentMonthSpend(bypassCache = false): Promise<CostDat
   tomorrow.setDate(tomorrow.getDate() + 1);
   const endDate = formatDate(tomorrow);
 
-  console.log(`[CloudCost] Querying date range: ${startDate} → ${endDate} (bypassCache=${bypassCache})`);
   const data = await getCostForDateRange(startDate, endDate, bypassCache);
-  console.log(`[CloudCost] Raw API totalCost: ${data.totalCost}, services: ${data.services.length}`);
 
   // Recalculate daily average based on days elapsed (not range size)
   const dayOfMonth = now.getDate();
@@ -183,12 +181,6 @@ async function getForecast(
 function parseGetCostAndUsageResponse(
   response: GetCostAndUsageCommandOutput
 ): CostData {
-  console.log(`[CloudCost] ResultsByTime count: ${response.ResultsByTime?.length ?? 0}`);
-  const firstResult = response.ResultsByTime?.[0];
-  if (firstResult) {
-    console.log(`[CloudCost] First period: ${firstResult.TimePeriod?.Start} → ${firstResult.TimePeriod?.End}, groups: ${firstResult.Groups?.length ?? 0}, estimated: ${firstResult.Estimated}`);
-  }
-
   const serviceMap = new Map<string, number>();
 
   for (const result of response.ResultsByTime ?? []) {

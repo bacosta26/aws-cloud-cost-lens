@@ -106,13 +106,6 @@ async function handleTestConnection(message: MessageRequest): Promise<MessageRes
 async function handleGetCurrentMonthSpend(bypassCache = false): Promise<MessageResponse> {
   await ensureClient();
   const data = await getCurrentMonthSpend(bypassCache);
-  console.log("[CloudCost] getCurrentMonthSpend result:", JSON.stringify({
-    totalCost: data.totalCost,
-    dailyAverage: data.dailyAverage,
-    projected: data.projected,
-    services: data.services,
-    bypassCache,
-  }));
   return { success: true, data };
 }
 
