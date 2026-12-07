@@ -1,5 +1,37 @@
+// AWS error codes (err.name in SDK v3) that will never succeed on retry.
+const AUTH_ERROR_CODES = new Set([
+  "UnrecognizedClientException", // bad access key ID
+  "InvalidClientTokenId",
+  "InvalidSignatureException", // bad secret key
+  "SignatureDoesNotMatch",
+  "AccessDeniedException", // missing ce:* permission
+  "ExpiredTokenException",
+]);
+
+// AWS error codes that mean "slow down". Cost Explorer uses LimitExceededException.
+const RATE_LIMIT_CODES = new Set([
+  "LimitExceededException",
+  "ThrottlingException",
+  "TooManyRequestsException",
+  "RequestLimitExceeded",
+]);
+
+function isAuthError(err: Error): boolean {
+  if (AUTH_ERROR_CODES.has(err.name)) return true;
+  // Fallback for errors that don't carry an AWS error code
+  const message = err.message.toLowerCase();
+  return message.includes("not authorized") || message.includes("security token");
+}
+
+function isRateLimitError(err: Error): boolean {
+  return RATE_LIMIT_CODES.has(err.name) || /throttl|rate exceeded/i.test(err.message);
+}
+
 /**
  * Retry a function with exponential backoff.
+ *
+ * Errors are classified by AWS error code (err.name), not message text:
+ * auth errors fail immediately, rate limits and transient errors are retried.
  *
  * @param fn        The async function to attempt
  * @param maxRetries Maximum number of retries (default 3)
@@ -19,13 +51,7 @@ export async function withRetry<T>(
       lastError = err instanceof Error ? err : new Error(String(err));
 
       // Don't retry on auth/permission errors — they won't resolve on retry
-      const message = lastError.message.toLowerCase();
-      if (
-        message.includes("invalidclienttokenid") ||
-        message.includes("signaturedoesnotmatch") ||
-        message.includes("accessdenied") ||
-        message.includes("not authorized")
-      ) {
+      if (isAuthError(lastError)) {
         throw new CostExplorerError(
           "Invalid AWS credentials. Please check your access keys or IAM role permissions.",
           "AUTH_ERROR"
@@ -40,8 +66,7 @@ export async function withRetry<T>(
     }
   }
 
-  // Rate limit errors get a specific message
-  if (lastError?.message.toLowerCase().includes("throttl")) {
+  if (lastError && isRateLimitError(lastError)) {
     throw new CostExplorerError(
       "AWS API rate limit exceeded. Please try again in a few minutes.",
       "RATE_LIMIT"
