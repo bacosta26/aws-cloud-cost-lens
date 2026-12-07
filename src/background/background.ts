@@ -9,6 +9,8 @@ import {
 import { getCredentials } from "@/lib/storage";
 import { CostExplorerError } from "@/lib/retry";
 import { cacheClear } from "@/lib/cache";
+import { evaluateBudget } from "@/lib/budget";
+import { formatDate } from "@/lib/dates";
 
 console.log("AWS CloudCost Lens: Service worker loaded");
 
@@ -158,11 +160,9 @@ async function checkBudgetThreshold(): Promise<void> {
     const data = await getCurrentMonthSpend();
 
     const budget = result.budget.monthlyBudget as number;
-    const threshold = (result.budget.alertThreshold as number) / 100;
-    const percentUsed = data.totalCost / budget;
+    const { level, percentUsed } = evaluateBudget(data.totalCost, result.budget);
 
-    if (percentUsed >= 1) {
-      // Over budget
+    if (level === "exceeded") {
       chrome.action.setBadgeText({ text: "!" });
       chrome.action.setBadgeBackgroundColor({ color: "#EF4444" });
       chrome.notifications.create("budget-exceeded", {
@@ -171,8 +171,7 @@ async function checkBudgetThreshold(): Promise<void> {
         title: "Budget Exceeded!",
         message: `You've spent $${data.totalCost.toFixed(2)} of your $${budget} monthly budget.`,
       });
-    } else if (percentUsed >= threshold) {
-      // Approaching budget
+    } else if (level === "warning") {
       chrome.action.setBadgeText({ text: `${Math.round(percentUsed * 100)}%` });
       chrome.action.setBadgeBackgroundColor({ color: "#F59E0B" });
       chrome.notifications.create("budget-warning", {
@@ -187,15 +186,4 @@ async function checkBudgetThreshold(): Promise<void> {
   } catch (err) {
     console.warn("AWS CloudCost Lens: Budget check failed", err);
   }
-}
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-function formatDate(date: Date): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, "0");
-  const d = String(date.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
 }

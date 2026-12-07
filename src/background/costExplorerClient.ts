@@ -2,11 +2,12 @@ import {
   CostExplorerClient,
   GetCostAndUsageCommand,
   GetCostForecastCommand,
-  type GetCostAndUsageCommandOutput,
 } from "@aws-sdk/client-cost-explorer";
-import type { CostData, ServiceCost } from "@/types";
+import type { CostData } from "@/types";
 import { cacheGet, cacheSet } from "@/lib/cache";
 import { withRetry, CostExplorerError } from "@/lib/retry";
+import { parseGetCostAndUsageResponse } from "@/lib/costParsing";
+import { formatDate, daysBetween } from "@/lib/dates";
 
 interface ClientCredentials {
   accessKeyId: string;
@@ -176,49 +177,4 @@ async function getForecast(
   );
 
   return parseFloat(response.Total?.Amount ?? "0");
-}
-
-function parseGetCostAndUsageResponse(
-  response: GetCostAndUsageCommandOutput
-): CostData {
-  const serviceMap = new Map<string, number>();
-
-  for (const result of response.ResultsByTime ?? []) {
-    for (const group of result.Groups ?? []) {
-      const serviceName = group.Keys?.[0] ?? "Unknown";
-      const amount = parseFloat(
-        group.Metrics?.UnblendedCost?.Amount ?? "0"
-      );
-      serviceMap.set(
-        serviceName,
-        (serviceMap.get(serviceName) ?? 0) + amount
-      );
-    }
-  }
-
-  // Sort services by cost descending
-  const services: ServiceCost[] = Array.from(serviceMap.entries())
-    .map(([name, cost]) => ({ name, cost }))
-    .sort((a, b) => b.cost - a.cost);
-
-  const totalCost = services.reduce((sum, s) => sum + s.cost, 0);
-
-  return {
-    totalCost,
-    services,
-    dailyAverage: 0, // Calculated by caller
-    projected: 0, // Calculated by caller
-  };
-}
-
-function formatDate(date: Date): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, "0");
-  const d = String(date.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
-
-function daysBetween(start: string, end: string): number {
-  const ms = new Date(end).getTime() - new Date(start).getTime();
-  return Math.max(1, Math.round(ms / 86_400_000));
 }
